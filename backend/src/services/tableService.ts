@@ -145,6 +145,7 @@ export async function createTables(client: PoolClient): Promise<void> {
     );
 
     ALTER TABLE bookings ADD COLUMN IF NOT EXISTS discount_cents INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE room_types ADD COLUMN IF NOT EXISTS image_url TEXT;
 
     CREATE TABLE IF NOT EXISTS booking_items (
       id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

@@ -37,6 +37,7 @@ export interface RoomOption {
   adults: number;
   children: number;
   bedType: string | null;
+  imageUrl: string | null;
   nightlyCents: number;
   totalCents: number | null;
   unitsLeft: number | null;
@@ -83,6 +84,7 @@ type RoomRow = {
   adults: number;
   children: number;
   bed_type: string | null;
+  image_url: string | null;
   base_price_cents: number;
   stocked_nights: number;
   min_units: number | null;
@@ -174,14 +176,9 @@ export async function getNextStayDetail(hotelId: number): Promise<NextStayDetail
 export async function getNextStayRooms(hotelId: number, stay: StayRequest): Promise<RoomsResult>{
     await apiTestingNextStayHotels(hotelId);
 
-    /**
-     * For each room type this calculates:
-     * 1. stocked_nights: how many inventory rows exist inside the date range
-     * 2. min_units: the lowest stock on any single night (the bottleneck)
-     * 3. stay_cents: the summed price across the whole stay
-     */
+    
     const result = await pool.query<RoomRow>(
-        `SELECT rt.id, rt.name, rt.description, rt.adults, rt.children, rt.bed_type,
+        `SELECT rt.id, rt.name, rt.description, rt.adults, rt.children, rt.bed_type, rt.image_url,
                 rt.base_price_cents,
                 COUNT(ri.stay_date)::int AS stocked_nights,
                 MIN(ri.units_available)::int AS min_units,
@@ -225,6 +222,7 @@ export async function getNextStayRooms(hotelId: number, stay: StayRequest): Prom
             adults: row.adults,
             children: row.children,
             bedType: row.bed_type,
+            imageUrl: row.image_url,
             nightlyCents: row.nightly_cents ?? row.base_price_cents,
             totalCents: totalCents,
             unitsLeft: unitsLeft,

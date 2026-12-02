@@ -17,6 +17,7 @@ export interface AdminHotel {
   setting: string;
   status: string;
   roomTypes: number;
+  images: string[];
 }
 
 export interface AdminRoom {
@@ -29,20 +30,61 @@ export interface AdminRoom {
   bedType: string | null;
   basePriceCents: number;
   totalUnits: number;
+  imageUrl: string | null;
 }
 
 const HOTEL_SELECT = `
   SELECT h.id::int AS id, h.name, h.city, h.province, h.address, h.description,
          h.star_rating::float AS "starRating", h.setting, h.status,
-         (SELECT COUNT(*) FROM room_types rt WHERE rt.hotel_id = h.id)::int AS "roomTypes"
+         (SELECT COUNT(*) FROM room_types rt WHERE rt.hotel_id = h.id)::int AS "roomTypes",
+         COALESCE((SELECT array_agg(i.url ORDER BY i.position) FROM hotel_images i WHERE i.hotel_id = h.id), '{}') AS images
   FROM hotels h`;
 
 const ROOM_SELECT = `
   SELECT id::int AS id, hotel_id::int AS "hotelId", name, description, adults, children,
-         bed_type AS "bedType", base_price_cents AS "basePriceCents", total_units AS "totalUnits"
+         bed_type AS "bedType", base_price_cents AS "basePriceCents", total_units AS "totalUnits",
+         image_url AS "imageUrl"
   FROM room_types`;
 
-// ---------- Hotels ----------
+
+
+const MAX_PHOTOS = 10;
+
+function checkPhotoUrl(url: string): string {
+  if (!/^https:\/\/\S+$/.test(url) || url.length > 500) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Each photo must be a web address starting with https://');
+  }
+  return url;
+}
+
+function readPhotoList(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Photos must be a list of web addresses.');
+  }
+  const urls = value.map((item) => (typeof item === 'string' ? item.trim() : '')).filter((item) => item !== '');
+  if (urls.length > MAX_PHOTOS) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Use at most ' + MAX_PHOTOS + ' photos.');
+  }
+  return urls.map(checkPhotoUrl);
+}
+
+function readOptionalPhoto(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  return checkPhotoUrl(value.trim());
+}
+
+async function replacePhotos(hotelId: number, hotelName: string, urls: string[]): Promise<void> {
+  await pool.query('DELETE FROM hotel_images WHERE hotel_id = $1', [hotelId]);
+  for (let i = 0; i < urls.length; i++) {
+    await pool.query(
+      'INSERT INTO hotel_images (hotel_id, url, alt_text, position) VALUES ($1, $2, $3, $4)',
+      [hotelId, urls[i], hotelName + ' photo ' + (i + 1), i],
+    );
+  }
+}
+
+
 
 export async function listHotels(): Promise<AdminHotel[]> {
   const result = await pool.query<AdminHotel>(`${HOTEL_SELECT} ORDER BY h.id`);
@@ -57,8 +99,9 @@ async function getHotel(hotelId: number): Promise<AdminHotel> {
   return result.rows[0];
 }
 
-// New hotels start as drafts, so nothing shows to guests until an admin publishes it
+
 export async function createHotel(body: Record<string, unknown>, adminId: number): Promise<AdminHotel> {
+  const photos = body.images === undefined ? [] : readPhotoList(body.images);
   const result = await pool.query<{ id: number }>(
     `INSERT INTO hotels (name, description, city, province, address, latitude, longitude, star_rating, setting, created_by)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -76,10 +119,11 @@ export async function createHotel(body: Record<string, unknown>, adminId: number
       adminId,
     ],
   );
+  await replacePhotos(result.rows[0].id, readText(body.name, 'Name', 120), photos);
   return getHotel(result.rows[0].id);
 }
 
-// Changes only the fields that were sent
+
 export async function updateHotel(hotelId: number, body: Record<string, unknown>): Promise<AdminHotel> {
   await getHotel(hotelId);
 
@@ -88,6 +132,7 @@ export async function updateHotel(hotelId: number, body: Record<string, unknown>
   const status = body.status === undefined ? null : readChoice(body.status, 'Status', STATUSES);
   const setting = body.setting === undefined ? null : readChoice(body.setting, 'Setting', SETTINGS);
   const starRating = body.starRating === undefined ? null : readDecimal(body.starRating, 'Star rating', 1, 5);
+  const photos = body.images === undefined ? null : readPhotoList(body.images);
 
   await pool.query(
     `UPDATE hotels
@@ -99,10 +144,14 @@ export async function updateHotel(hotelId: number, body: Record<string, unknown>
      WHERE id = $1`,
     [hotelId, name, description, status, setting, starRating],
   );
+  if (photos !== null) {
+    const current = await getHotel(hotelId);
+    await replacePhotos(hotelId, current.name, photos);
+  }
   return getHotel(hotelId);
 }
 
-// ---------- Rooms and availability ----------
+
 
 export async function listRooms(hotelId: number): Promise<AdminRoom[]> {
   await getHotel(hotelId);
@@ -118,7 +167,7 @@ async function getRoom(roomId: number): Promise<AdminRoom> {
   return result.rows[0];
 }
 
-// A new room type goes on sale for the next year, all units free
+
 export async function createRoom(hotelId: number, body: Record<string, unknown>): Promise<AdminRoom> {
   await getHotel(hotelId);
 
@@ -127,8 +176,8 @@ export async function createRoom(hotelId: number, body: Record<string, unknown>)
   const description = typeof body.description === 'string' && body.description.trim() !== '' ? body.description.trim().slice(0, 500) : null;
 
   const created = await pool.query<{ id: number }>(
-    `INSERT INTO room_types (hotel_id, name, description, adults, children, bed_type, base_price_cents, total_units)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO room_types (hotel_id, name, description, adults, children, bed_type, base_price_cents, total_units, image_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id::int AS id`,
     [
       hotelId,
@@ -139,6 +188,7 @@ export async function createRoom(hotelId: number, body: Record<string, unknown>)
       bedType,
       readWhole(body.basePriceCents, 'Price', 100, 100000000),
       totalUnits,
+      readOptionalPhoto(body.imageUrl),
     ],
   );
 
@@ -162,11 +212,14 @@ export async function updateRoom(roomId: number, body: Record<string, unknown>):
     `UPDATE room_types SET name = COALESCE($2, name), base_price_cents = COALESCE($3, base_price_cents) WHERE id = $1`,
     [roomId, name, basePrice],
   );
+  
+  if (body.imageUrl !== undefined) {
+    await pool.query('UPDATE room_types SET image_url = $2 WHERE id = $1', [roomId, readOptionalPhoto(body.imageUrl)]);
+  }
   return getRoom(roomId);
 }
 
-// Sets how many rooms are free, and/or a special price, for every night from `from` up to (not including) `to`.
-// Send units: 0 to close those nights. Send priceCents: null to go back to the normal price.
+
 export async function setAvailability(roomId: number, body: Record<string, unknown>): Promise<{ nights: number }> {
   const room = await getRoom(roomId);
 
