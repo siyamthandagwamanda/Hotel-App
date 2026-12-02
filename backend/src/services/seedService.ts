@@ -35,10 +35,6 @@ function unsplash(photoId: string): string {
 }
 
 
-<<<<<<< HEAD
-// To swap a photo: open unsplash.com, search the scene, click a photo and copy the part of its URL after "photo-".
-=======
->>>>>>> back/services
 const hotelPhotos: Record<string, string[]> = {
   // Beach
   'sea-breeze': ['photo-1520250497591-112f2f40a3f4', 'photo-1507525428034-b723cf961d3e', 'photo-1540541338287-41700207dee6'],
