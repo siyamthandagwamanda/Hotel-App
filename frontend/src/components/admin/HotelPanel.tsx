@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAppDispatch, useAppSelector } from '../../hooks/storeHooks';
-import { addHotel, addRoom, changeHotelStatus, loadAdminHotels, loadAdminRooms, saveAvailability } from '../../slices/adminSlice';
+import {
+  addHotel, addRoom, changeHotelImages, changeHotelStatus, changeRoomImage, loadAdminHotels, loadAdminRooms, saveAvailability,
+} from '../../slices/adminSlice';
 import { formatRand } from '../../utils/formatUtils';
 
 const STATUSES = ['draft', 'published', 'retired'];
@@ -9,10 +11,15 @@ const SETTINGS = ['beach', 'city', 'safari', 'mountain', 'countryside'];
 
 const emptyHotel = {
   name: '', description: '', city: '', province: '', address: '',
-  latitude: '', longitude: '', starRating: '4', setting: 'city',
+  latitude: '', longitude: '', starRating: '4', setting: 'city', photos: '',
 };
-const emptyRoom = { name: '', adults: '2', children: '0', bedType: '', price: '', totalUnits: '1' };
+const emptyRoom = { name: '', adults: '2', children: '0', bedType: '', price: '', totalUnits: '1', imageUrl: '' };
 const emptyAvailability = { from: '', to: '', units: '', price: '' };
+
+// One web address per line, ignoring blank lines
+function splitLines(text: string): string[] {
+  return text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+}
 
 export function HotelsPanel() {
   const dispatch = useAppDispatch();
@@ -24,6 +31,10 @@ export function HotelsPanel() {
   const [roomForm, setRoomForm] = useState(emptyRoom);
   const [availability, setAvailability] = useState(emptyAvailability);
   const [availabilityRoomId, setAvailabilityRoomId] = useState<number | null>(null);
+  const [photoHotelId, setPhotoHotelId] = useState<number | null>(null);
+  const [photoText, setPhotoText] = useState('');
+  const [photoRoomId, setPhotoRoomId] = useState<number | null>(null);
+  const [roomPhotoText, setRoomPhotoText] = useState('');
 
   useEffect(() => {
     dispatch(loadAdminHotels());
@@ -42,6 +53,7 @@ export function HotelsPanel() {
         longitude: Number(hotelForm.longitude),
         starRating: Number(hotelForm.starRating),
         setting: hotelForm.setting,
+        images: splitLines(hotelForm.photos),
       }),
     );
     if (addHotel.fulfilled.match(result)) {
@@ -61,6 +73,7 @@ export function HotelsPanel() {
         bedType: roomForm.bedType,
         basePriceCents: Math.round(Number(roomForm.price) * 100),
         totalUnits: Number(roomForm.totalUnits),
+        imageUrl: roomForm.imageUrl,
       }),
     );
     if (addRoom.fulfilled.match(result)) {
@@ -78,6 +91,22 @@ export function HotelsPanel() {
     const result = await dispatch(saveAvailability({ roomId: roomId, from: availability.from, to: availability.to, ...changes }));
     if (saveAvailability.fulfilled.match(result)) {
       setAvailability(emptyAvailability);
+    }
+  }
+
+  async function handleSavePhotos(event: FormEvent, hotelId: number) {
+    event.preventDefault();
+    const result = await dispatch(changeHotelImages({ hotelId: hotelId, images: splitLines(photoText) }));
+    if (changeHotelImages.fulfilled.match(result)) {
+      setPhotoHotelId(null);
+    }
+  }
+
+  async function handleSaveRoomPhoto(event: FormEvent, roomId: number) {
+    event.preventDefault();
+    const result = await dispatch(changeRoomImage({ roomId: roomId, imageUrl: roomPhotoText }));
+    if (changeRoomImage.fulfilled.match(result)) {
+      setPhotoRoomId(null);
     }
   }
 
@@ -126,6 +155,9 @@ export function HotelsPanel() {
               </select>
             </label>
           </div>
+          <label className="admin-field">Photos (one https:// web address per line, the first is the cover)
+            <textarea rows={3} value={hotelForm.photos} onChange={(e) => updateHotelForm('photos', e.target.value)} />
+          </label>
           <button type="submit" className="admin-button" disabled={busy}>Save as draft</button>
         </form>
       )}
@@ -144,7 +176,30 @@ export function HotelsPanel() {
                 {STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </div>
-            <p className="booking-muted">{hotel.city}, {hotel.province} · {hotel.roomTypes} room types</p>
+            <p className="booking-muted">{hotel.city}, {hotel.province} · {hotel.roomTypes} room types · {hotel.images.length} photos</p>
+
+            {photoHotelId === hotel.id ? (
+              <form className="admin-form" onSubmit={(event) => handleSavePhotos(event, hotel.id)}>
+                <label className="admin-field">Photos (one https:// web address per line, the first is the cover)
+                  <textarea rows={4} value={photoText} onChange={(e) => setPhotoText(e.target.value)} />
+                </label>
+                <div className="admin-row">
+                  <button type="submit" className="admin-button" disabled={busy}>Save photos</button>
+                  <button type="button" className="admin-link" onClick={() => setPhotoHotelId(null)}>Close</button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="admin-link"
+                onClick={() => {
+                  setPhotoHotelId(hotel.id);
+                  setPhotoText(hotel.images.join('\n'));
+                }}
+              >
+                Edit photos
+              </button>
+            )}
 
             <button
               type="button"
@@ -161,6 +216,26 @@ export function HotelsPanel() {
                     <p>
                       <strong>{room.name}</strong> · {formatRand(room.basePriceCents)} / night · {room.totalUnits} rooms · sleeps {room.adults}
                     </p>
+                    {photoRoomId === room.id ? (
+                      <form className="admin-row" onSubmit={(event) => handleSaveRoomPhoto(event, room.id)}>
+                        <label className="admin-field">Room photo (https:// web address, empty removes it)
+                          <input value={roomPhotoText} onChange={(e) => setRoomPhotoText(e.target.value)} />
+                        </label>
+                        <button type="submit" className="admin-button" disabled={busy}>Save photo</button>
+                        <button type="button" className="admin-link" onClick={() => setPhotoRoomId(null)}>Close</button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        className="admin-link"
+                        onClick={() => {
+                          setPhotoRoomId(room.id);
+                          setRoomPhotoText(room.imageUrl ?? '');
+                        }}
+                      >
+                        {room.imageUrl === null ? 'Add room photo' : 'Change room photo'}
+                      </button>
+                    )}
                     {availabilityRoomId === room.id ? (
                       <form className="admin-row" onSubmit={(event) => handleAvailability(event, room.id)}>
                         <label className="admin-field">From
@@ -206,6 +281,9 @@ export function HotelsPanel() {
                     </label>
                     <label className="admin-field">Rooms of this type
                       <input required type="number" min="1" value={roomForm.totalUnits} onChange={(e) => setRoomForm({ ...roomForm, totalUnits: e.target.value })} />
+                    </label>
+                    <label className="admin-field">Room photo (https:// web address, optional)
+                      <input value={roomForm.imageUrl} onChange={(e) => setRoomForm({ ...roomForm, imageUrl: e.target.value })} />
                     </label>
                   </div>
                   <button type="submit" className="admin-button" disabled={busy}>Add room</button>

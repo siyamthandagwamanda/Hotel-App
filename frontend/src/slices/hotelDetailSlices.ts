@@ -34,6 +34,7 @@ export interface RoomOption {
   adults: number;
   children: number;
   bedType: string | null;
+  imageUrl: string | null;
   nightlyCents: number;
   totalCents: number | null;
   unitsLeft: number | null;

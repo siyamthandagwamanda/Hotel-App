@@ -6,7 +6,6 @@ interface RoomListProps {
   nights: number | null;
   chosenRoomId: number | null;
   onSelect: (roomId: number) => void;
-  // When dates are chosen, each room can be reserved straight from its own card
   canReserve: boolean;
   onReserve: (roomId: number) => void;
 }
@@ -33,7 +32,7 @@ export function RoomList({ rooms, nights, chosenRoomId, onSelect, canReserve, on
         const fewLeft = room.available === true && room.unitsLeft !== null && room.unitsLeft <= 3;
 
         return (
-          // Clicking anywhere on a room picks it. The Select button does the same for keyboard users.
+        
           <li
             key={room.id}
             className={'room' + (chosen ? ' room-chosen' : '') + (canSelect ? ' room-selectable' : '')}

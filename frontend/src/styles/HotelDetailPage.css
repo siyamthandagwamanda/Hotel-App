@@ -352,6 +352,14 @@
   box-shadow: 0 0 0 1px var(--color-primary);
 }
 
+.room-image {
+  width: 140px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: var(--radius-chip);
+  flex: 0 0 auto;
+}
+
 .room-main {
   flex: 1 1 220px;
   display: flex;

@@ -19,6 +19,7 @@ export interface AdminHotel {
   setting: string;
   status: string;
   roomTypes: number;
+  images: string[];
 }
 
 export interface AdminRoom {
@@ -31,6 +32,7 @@ export interface AdminRoom {
   bedType: string | null;
   basePriceCents: number;
   totalUnits: number;
+  imageUrl: string | null;
 }
 
 export interface NewHotel {
@@ -43,6 +45,7 @@ export interface NewHotel {
   longitude: number;
   starRating: number;
   setting: string;
+  images: string[];
 }
 
 export interface NewRoom {
@@ -53,6 +56,7 @@ export interface NewRoom {
   bedType: string;
   basePriceCents: number;
   totalUnits: number;
+  imageUrl: string;
 }
 
 export interface AvailabilityArgs {
@@ -83,8 +87,6 @@ const initialState: AdminState = {
   message: null,
 };
 
-// ---------- Reservations ----------
-
 export const loadReservations = createAsyncThunk('admin/loadReservations', async (status: string, tools) => {
   const query = status === '' ? '' : `?status=${status}`;
   const data = await callAsUser<{ reservations: AdminBooking[] }>(tools, `/admin/reservations${query}`);
@@ -109,8 +111,6 @@ export const moveReservation = createAsyncThunk(
   },
 );
 
-// ---------- Hotels, rooms and availability ----------
-
 export const loadAdminHotels = createAsyncThunk('admin/loadHotels', async (_arg: void, tools) => {
   const data = await callAsUser<{ hotels: AdminHotel[] }>(tools, '/admin/hotels');
   return data.hotels;
@@ -129,6 +129,14 @@ export const changeHotelStatus = createAsyncThunk(
   },
 );
 
+export const changeHotelImages = createAsyncThunk(
+  'admin/changeHotelImages',
+  async (args: { hotelId: number; images: string[] }, tools) => {
+    const data = await callAsUser<{ hotel: AdminHotel }>(tools, `/admin/hotels/${args.hotelId}`, 'PATCH', { images: args.images });
+    return data.hotel;
+  },
+);
+
 export const loadAdminRooms = createAsyncThunk('admin/loadRooms', async (hotelId: number, tools) => {
   const data = await callAsUser<{ rooms: AdminRoom[] }>(tools, `/admin/hotels/${hotelId}/rooms`);
   return { hotelId: hotelId, rooms: data.rooms };
@@ -140,16 +148,24 @@ export const addRoom = createAsyncThunk('admin/addRoom', async (room: NewRoom, t
   return data.room;
 });
 
+export const changeRoomImage = createAsyncThunk(
+  'admin/changeRoomImage',
+  async (args: { roomId: number; imageUrl: string }, tools) => {
+    const data = await callAsUser<{ room: AdminRoom }>(tools, `/admin/rooms/${args.roomId}`, 'PATCH', { imageUrl: args.imageUrl });
+    return data.room;
+  },
+);
+
 export const saveAvailability = createAsyncThunk('admin/saveAvailability', async (args: AvailabilityArgs, tools) => {
   const { roomId, ...body } = args;
   const data = await callAsUser<{ nights: number }>(tools, `/admin/rooms/${roomId}/availability`, 'PUT', body);
   return data.nights;
 });
 
-// Every admin request shares the same loading and error handling
+
 const adminRequests = [
   loadReservations, changeReservation, moveReservation,
-  loadAdminHotels, addHotel, changeHotelStatus, loadAdminRooms, addRoom, saveAvailability,
+  loadAdminHotels, addHotel, changeHotelStatus, changeHotelImages, loadAdminRooms, addRoom, changeRoomImage, saveAvailability,
 ] as const;
 
 function replaceByReference(list: AdminBooking[], updated: AdminBooking): AdminBooking[] {
@@ -188,6 +204,14 @@ const adminSlice = createSlice({
       .addCase(changeHotelStatus.fulfilled, (state, action) => {
         state.hotels = state.hotels.map((hotel) => (hotel.id === action.payload.id ? action.payload : hotel));
         state.message = `${action.payload.name} is now ${action.payload.status}.`;
+      })
+      .addCase(changeHotelImages.fulfilled, (state, action) => {
+        state.hotels = state.hotels.map((hotel) => (hotel.id === action.payload.id ? action.payload : hotel));
+        state.message = `Photos saved for ${action.payload.name}.`;
+      })
+      .addCase(changeRoomImage.fulfilled, (state, action) => {
+        state.rooms = state.rooms.map((room) => (room.id === action.payload.id ? action.payload : room));
+        state.message = `Photo saved for ${action.payload.name}.`;
       })
       .addCase(loadAdminRooms.fulfilled, (state, action) => {
         state.rooms = action.payload.rooms;
