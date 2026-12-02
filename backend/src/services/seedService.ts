@@ -35,7 +35,10 @@ function unsplash(photoId: string): string {
 }
 
 
+<<<<<<< HEAD
 // To swap a photo: open unsplash.com, search the scene, click a photo and copy the part of its URL after "photo-".
+=======
+>>>>>>> back/services
 const hotelPhotos: Record<string, string[]> = {
   // Beach
   'sea-breeze': ['photo-1520250497591-112f2f40a3f4', 'photo-1507525428034-b723cf961d3e', 'photo-1540541338287-41700207dee6'],
@@ -94,17 +97,12 @@ async function insertImages(client: PoolClient, hotelId: number, hotel: SeedHote
   }
 }
 
-// Makes the stored photos match the list above, so changing a photo here updates the database on the next start
+// Gives a hotel its seed photos only if it has none. Photos an admin has set are never replaced on restart.
 async function syncImages(client: PoolClient, hotelId: number, hotel: SeedHotel): Promise<void> {
-  const wanted = photosFor(hotel);
-  const stored = await client.query('SELECT url FROM hotel_images WHERE hotel_id = $1 ORDER BY position', [hotelId]);
-  const storedUrls = stored.rows.map((row: { url: string }) => row.url);
-
-  if (storedUrls.length === wanted.length && storedUrls.every((url: string, index: number) => url === wanted[index])) {
+  const stored = await client.query('SELECT 1 FROM hotel_images WHERE hotel_id = $1 LIMIT 1', [hotelId]);
+  if (stored.rows.length > 0) {
     return;
   }
-
-  await client.query('DELETE FROM hotel_images WHERE hotel_id = $1', [hotelId]);
   await insertImages(client, hotelId, hotel);
 }
 
@@ -314,7 +312,7 @@ export async function seedDatabase(): Promise<void> {
   
       const existing = await client.query('SELECT id FROM hotels WHERE name = $1', [hotel.name]);
       if (existing.rowCount && existing.rowCount > 0) {
-        // Already seeded: keep its photos in step with the list above
+       
         await syncImages(client, Number(existing.rows[0].id), hotel);
         continue;
       }
@@ -403,5 +401,3 @@ export async function seedDatabase(): Promise<void> {
     client.release();
   }
 }
-
-
