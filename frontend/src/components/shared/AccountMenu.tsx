@@ -67,40 +67,31 @@ export function AccountMenu() {
             <strong className="account-name">{user.name}</strong>
             <span className="account-email">{user.email}</span>
           </div>
+          {user.role === 'guest' && (
+            <>
           <button
-            type="button"
-            role="menuitem"
-            className="account-item"
-            onClick={() => {
-              setOpen(false);
-              navigate('/trips');
-            }}
-          >
-            My trips
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className="account-item"
-            onClick={() => {
-              setOpen(false);
-              navigate('/profile');
-            }}
-          >
-            Profile
-          </button>
-          {user.role === 'admin' && (
-            <button
-              type="button"
-              role="menuitem"
-              className="account-item"
-              onClick={() => {
-                setOpen(false);
-                navigate('/admin');
-              }}
-            >
-              Admin panel
-            </button>
+                type="button"
+                role="menuitem"
+                className="account-item"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/trips');
+                }}
+              >
+                My trips
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="account-item"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/profile');
+                }}
+              >
+                Profile
+              </button>
+            </>
           )}
           <button
             type="button"
