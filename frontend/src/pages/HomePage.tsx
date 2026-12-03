@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import Logo from '../components/shared/Logo';
 import ChipBar from '../components/shared/ChipBar';
 import DeckPager from '../components/shared/HomePaper';
+import AccountMenu from '../components/shared/AccountMenu';
+import NearYou from '../components/shared/NearYou';
 import SearchSheet from '../components/shared/SearchSheet';
 import FilterSheet from '../components/shared/FilterSheet';
 import { buildDeckPages, buildResultPages, deckChips } from '../utils/homePageUtils';
@@ -12,6 +14,7 @@ import { setCurrentPage } from '../slices/journeySlice';
 import { useAppDispatch, useAppSelector } from '../hooks/storeHooks';
 import { fetchAllAmenities, fetchShelvesByCity, searchHotelInventory } from '../slices/hotelSlices';
 import { setAgainSearch } from '../slices/searchSlice';
+import { clearNear, findStaysNearMe } from '../slices/nearSlice';
 import selectShelfCity from '../hotel/searchSelector';
 import '../styles/HomePage.css';
 
@@ -70,6 +73,7 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
 
   const [clickedChipId, setClickedChipId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'none' | 'search' | 'filters'>('none');
+  const [showNear, setShowNear] = useState(false);
 
   let pages = shelves ? buildDeckPages(shelves) : [];
   if (searchActive) {
@@ -103,6 +107,16 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
     dispatch(setCurrentPage(pageIndex));
   };
 
+  const handleNearMe = () => {
+    setShowNear(true);
+    dispatch(findStaysNearMe());
+  };
+
+  const handleCloseNear = () => {
+    setShowNear(false);
+    dispatch(clearNear());
+  };
+
   return (
     <div className="deck">
       <header className="deck-header">
@@ -120,10 +134,8 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
           <span className="deck-pill-go">Search</span>
         </button>
 
-        <nav className="deck-nav" aria-label="Main">
-          <span className="deck-nav-link">Stays</span>
-          <span className="deck-nav-link">My trips</span>
-          <span className="deck-avatar" aria-hidden="true">&#9786;</span>
+        <nav className="deck-nav" aria-label="Account">
+          <AccountMenu />
         </nav>
       </header>
 
@@ -137,7 +149,14 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
           Filters
           {filterCount > 0 && <span className="deck-tool-badge">{filterCount}</span>}
         </button>
-        {searchActive && (
+        <button
+          type="button"
+          className={showNear ? 'deck-tool-btn deck-tool-btn-active' : 'deck-tool-btn'}
+          onClick={showNear ? handleCloseNear : handleNearMe}
+        >
+          Near you
+        </button>
+        {searchActive && !showNear && (
           <>
             <span className="deck-tool-count">
               {isLoading ? 'Searching...' : searchResults.length + (searchResults.length === 1 ? ' stay found' : ' stays found')}
@@ -149,7 +168,7 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
         )}
       </div>
 
-      {visibleChips.length > 0 && (
+      {!showNear && visibleChips.length > 0 && (
         <ChipBar
           chips={visibleChips}
           activeChipId={findActiveChipId()}
@@ -157,16 +176,24 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
         />
       )}
 
-      {isLoading && <p className="deck-message">Loading shelves...</p>}
-      {error && <p className="deck-message">Could not load shelves: {error}</p>}
+      {showNear && (
+        <NearYou
+          onOpenHotel={(hotelId) => navigate('/hotels/' + hotelId)}
+          onClose={handleCloseNear}
+          onRetry={handleNearMe}
+        />
+      )}
 
-      {!isLoading && !error && pages.length === 0 && (
+      {!showNear && isLoading && <p className="deck-message">Loading shelves...</p>}
+      {!showNear && error && <p className="deck-message">Could not load shelves: {error}</p>}
+
+      {!showNear && !isLoading && !error && pages.length === 0 && (
         <p className="deck-message">
           {searchActive ? 'No stays match this search. Try other dates, fewer filters or a different place.' : 'No hotels found. Try another city.'}
         </p>
       )}
 
-      {pages.length > 0 && (
+      {!showNear && pages.length > 0 && (
         <div className="deck-body">
           <DeckPager
             pages={pages}

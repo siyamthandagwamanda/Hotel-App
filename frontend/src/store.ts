@@ -8,6 +8,7 @@ import hotelDetailReducer from './slices/hotelDetailSlices';
 import bookingReducer from './slices/bookingSlice';
 import adminReducer from './slices/adminSlice';
 import reviewReducer from './slices/reviewSlice';
+import nearReducer from './slices/nearSlice';
 
 
 export const store = configureStore({
@@ -21,6 +22,7 @@ export const store = configureStore({
         booking: bookingReducer,
         admin: adminReducer,
         reviewForm: reviewReducer,
+        near: nearReducer,
     },
 });
 

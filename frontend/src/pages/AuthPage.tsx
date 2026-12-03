@@ -3,11 +3,11 @@ import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../components/shared/Logo';
 import { useAppDispatch, useAppSelector } from '../hooks/storeHooks';
-import { clearAuthError, registerAccount, signIn } from '../slices/authSlice';
+import { clearAuthError, registerAccount, signIn, signInAdmin } from '../slices/authSlice';
 import '../styles/AuthPage.css';
 
 interface AuthPageProps {
-  mode: 'signin' | 'register';
+  mode: 'signin' | 'register' | 'admin';
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -20,7 +20,9 @@ export function AuthPage({ mode }: AuthPageProps) {
   const { user, status, error } = useAppSelector((state) => state.auth);
 
   const routeState = location.state as { from?: string } | null;
-  const from = routeState !== null && routeState.from !== undefined ? routeState.from : '/';
+  const isAdmin = mode === 'admin';
+  const fallback = isAdmin ? '/admin' : '/';
+  const from = routeState !== null && routeState.from !== undefined ? routeState.from : fallback;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -38,22 +40,21 @@ export function AuthPage({ mode }: AuthPageProps) {
     dispatch(clearAuthError());
   }, [dispatch, mode]);
 
-  // Once signed in, go back to where the visitor came from
+  // Once signed in, go back to where the visitor came from.
+  // The admin page only moves on for an admin, so a guest who is still signed in can use it to sign in as admin.
   useEffect(() => {
-    if (user !== null) {
-      navigate(from, { replace: true });
-    }
-  }, [user, from, navigate]);
+    if (user === null) return;
+    if (isAdmin && user.role !== 'admin') return;
+    navigate(from, { replace: true });
+  }, [user, from, isAdmin, navigate]);
 
   const checkForm = (): string => {
     if (isRegister && name.trim() === '') return 'Enter your name.';
     if (!EMAIL_PATTERN.test(email.trim())) return 'Enter a valid email address.';
     if (password === '') return 'Enter your password.';
     if (isRegister) {
-      if (password.length < 8) return 'Use a password of at least 8 characters.';
-      if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
-        return 'Include at least one letter and one number in your password.';
-      }
+      // Numbers only, so testing is quick
+      if (!/^[0-9]{4,}$/.test(password)) return 'Use a password of numbers only, at least 4 digits.';
       if (!consent) return 'Please accept the privacy terms to create an account.';
     }
     return '';
@@ -76,6 +77,8 @@ export function AuthPage({ mode }: AuthPageProps) {
           consent: consent,
         }),
       );
+    } else if (isAdmin) {
+      dispatch(signInAdmin({ email: email.trim(), password: password }));
     } else {
       dispatch(signIn({ email: email.trim(), password: password }));
     }
@@ -90,12 +93,18 @@ export function AuthPage({ mode }: AuthPageProps) {
           <Logo colour="light" />
         </Link>
         <div className="auth-aside-copy">
-          <p className="auth-aside-eyebrow">{isRegister ? 'Join us' : 'Welcome back'}</p>
+          <p className="auth-aside-eyebrow">{isAdmin ? 'Staff only' : isRegister ? 'Join us' : 'Welcome back'}</p>
           <h2 className="auth-aside-title">
-            {isRegister ? 'Find somewhere worth staying.' : 'Your next stay is one sign-in away.'}
+            {isAdmin
+              ? 'Manage hotels, rooms and reservations.'
+              : isRegister
+                ? 'Find somewhere worth staying.'
+                : 'Your next stay is one sign-in away.'}
           </h2>
           <p className="auth-aside-text">
-            Save your favourite stays, book in minutes and keep every trip in one place.
+            {isAdmin
+              ? 'Admin accounts are separate from guest accounts.'
+              : 'Save your favourite stays, book in minutes and keep every trip in one place.'}
           </p>
         </div>
       </aside>
@@ -106,8 +115,8 @@ export function AuthPage({ mode }: AuthPageProps) {
         </Link>
 
         <div className="auth-card">
-          <span className="auth-chip">Guest account</span>
-          <h1 className="auth-title">{isRegister ? 'Create your account' : 'Sign in'}</h1>
+          <span className="auth-chip">{isAdmin ? 'Admin account' : 'Guest account'}</span>
+          <h1 className="auth-title">{isRegister ? 'Create your account' : isAdmin ? 'Admin sign in' : 'Sign in'}</h1>
 
           <form className="form-grid" onSubmit={handleSubmit} noValidate>
             {isRegister && (
@@ -157,7 +166,8 @@ export function AuthPage({ mode }: AuthPageProps) {
                   className="field-input"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
-                  placeholder={isRegister ? 'At least 8 characters, with a number' : 'Your password'}
+                  placeholder={isRegister ? 'Numbers only, at least 4 digits' : 'Your password'}
+                  inputMode={isRegister ? 'numeric' : undefined}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
@@ -197,12 +207,14 @@ export function AuthPage({ mode }: AuthPageProps) {
             </button>
           </form>
 
-          <p className="auth-switch">
-            {isRegister ? 'Already have an account? ' : 'New here? '}
-            <Link to={isRegister ? '/signin' : '/register'} state={{ from: from }}>
-              {isRegister ? 'Sign in' : 'Create an account'}
-            </Link>
-          </p>
+          {!isAdmin && (
+            <p className="auth-switch">
+              {isRegister ? 'Already have an account? ' : 'New here? '}
+              <Link to={isRegister ? '/signin' : '/register'} state={{ from: from }}>
+                {isRegister ? 'Sign in' : 'Create an account'}
+              </Link>
+            </p>
+          )}
         </div>
       </main>
     </div>

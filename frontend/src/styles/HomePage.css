@@ -75,7 +75,9 @@
 }
 
 .deck-nav {
-  display: none;
+  /* Always shown, so the account menu is there on phones too */
+  display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-4);
   font-weight: 600;
@@ -164,8 +166,10 @@
 
 .deck-row {
   display: flex;
+  align-items: stretch;
   gap: var(--space-3);
-  padding: 0 var(--page-pad) var(--space-1);
+  /* Room above and below so the card shadow and lift are not cut off */
+  padding: var(--space-1) var(--page-pad) var(--space-2);
   scroll-padding-inline: var(--page-pad);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -182,18 +186,30 @@
   width: var(--card-w, 220px);
   scroll-snap-align: start;
   cursor: pointer;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow: 0 1px 3px rgba(15, 76, 92, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.deck-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 14px rgba(15, 76, 92, 0.16);
+}
+
+/* The photo box has the same size on every card, even for a hotel with no photo */
 .deck-card-media {
   position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--color-surface);
 }
 
 .deck-card-img {
+  display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  height: 100%;
   object-fit: cover;
-  border-radius: 16px;
-  background: var(--color-surface);
 }
 
 .deck-card-heart {
@@ -215,7 +231,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   column-gap: var(--space-2);
-  padding: var(--space-2) var(--space-1) 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
 .deck-card-name {
@@ -269,6 +285,11 @@
   cursor: pointer;
 }
 
+.deck-tool-btn-active {
+  border-color: var(--color-action);
+  color: var(--color-action);
+}
+
 .deck-tool-badge {
   min-width: 20px;
   padding: 0 6px;
@@ -298,8 +319,7 @@
 
 /* Small screens: nav hidden, compact header */
 @media (min-width: 900px) {
-  .deck-back,
-  .deck-nav {
+  .deck-back {
     display: flex;
   }
 
@@ -325,8 +345,18 @@
     min-width: 0;
   }
 
-  .deck-card-img {
+  .deck-card-media {
     aspect-ratio: auto;
-    height: clamp(96px, calc(100cqh / 3 - 112px), 230px);
+    height: clamp(96px, calc(100cqh / 3 - 128px), 230px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-card {
+    transition: none;
+  }
+
+  .deck-card:hover {
+    transform: none;
   }
 }

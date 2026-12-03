@@ -5,6 +5,7 @@ import { parseSearchQuery } from '../services/searchParams';
 import { HttpError } from '../middleware/errorHandler';
 import { getHotelReviews, getNextStayRooms, getNextStayDetail } from '../services/nextStayDetailService';
 import { addReview, getEligibility } from '../services/reviewService';
+import { listNearHotels } from '../services/nearService';
 
 function readHotelId(value: unknown): number {
   const id = Number(value);
@@ -26,6 +27,20 @@ export async function shelves(req: Request, res: Response): Promise<void> {
     : 'Pietermaritzburg';
 
   res.json({ shelves: await getShelves(city) });
+}
+
+// Hotels closest to a position. The position is used for this request only and is not saved.
+export async function near(req: Request, res: Response): Promise<void> {
+  const latitude = Number(req.query.lat);
+  const longitude = Number(req.query.lng);
+
+  const validLatitude = Number.isFinite(latitude) && latitude >= -90 && latitude <= 90;
+  const validLongitude = Number.isFinite(longitude) && longitude >= -180 && longitude <= 180;
+  if (!validLatitude || !validLongitude) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'Send lat and lng as numbers.');
+  }
+
+  res.json({ hotels: await listNearHotels(latitude, longitude) });
 }
 
 export async function amenities(_req: Request, res: Response): Promise<void> {

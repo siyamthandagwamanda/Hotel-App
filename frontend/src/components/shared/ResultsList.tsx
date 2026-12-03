@@ -3,6 +3,7 @@ import HotelCard from '../../hotel/HotelCard';
 import { useAppDispatch, useAppSelector } from '../../hooks/storeHooks';
 import { searchHotelInventory } from '../../slices/hotelSlices.js';
 import { useFavourites } from '../../hooks/useFavourites';
+import '../../styles/ResultsList.css';
 
 export type ResultsArgs = {
   city: string;

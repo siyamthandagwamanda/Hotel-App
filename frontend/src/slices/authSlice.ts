@@ -92,6 +92,13 @@ export const signIn = createAsyncThunk('auth/signIn', async (args: SignInArgs) =
   return result;
 });
 
+// Admins sign in on their own page, which only accepts admin accounts
+export const signInAdmin = createAsyncThunk('auth/signInAdmin', async (args: SignInArgs) => {
+  const result = await sendAuthRequest('/auth/admin/login', args);
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify(result));
+  return result;
+});
+
 export const updateProfile = createAsyncThunk(
   'auth/updateProfile',
   async (args: { name: string; phone: string }, { getState }) => {
@@ -144,6 +151,19 @@ const authSlice = createSlice({
         state.status = 'authenticated';
       })
       .addCase(signIn.rejected, (state, action) => {
+        state.status = 'error';
+        state.error = action.error.message ?? 'Could not sign you in.';
+      })
+      .addCase(signInAdmin.pending, (state) => {
+        state.status = 'loading';
+        state.error = null;
+      })
+      .addCase(signInAdmin.fulfilled, (state, action) => {
+        state.user = action.payload.user;
+        state.token = action.payload.token;
+        state.status = 'authenticated';
+      })
+      .addCase(signInAdmin.rejected, (state, action) => {
         state.status = 'error';
         state.error = action.error.message ?? 'Could not sign you in.';
       })
