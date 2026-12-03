@@ -41,7 +41,7 @@ type UserRow = {
 const BCRYPT_ROUNDS = 12;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// A fixed hash compared against when the email is unknown, so a wrong email and a wrong password take the same time.
+
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
 function toPublicUser(row: UserRow): PublicUser {
@@ -73,11 +73,9 @@ function checkRegisterInput(input: RegisterInput): void {
   if (!EMAIL_PATTERN.test(input.email) || input.email.length > 254) {
     throw new HttpError(400, 'INVALID_EMAIL', 'Enter a valid email address.');
   }
-  if (input.password.length < 8 || input.password.length > 72) {
-    throw new HttpError(400, 'INVALID_PASSWORD', 'Use a password of 8 to 72 characters.');
-  }
-  if (!/[a-zA-Z]/.test(input.password) || !/[0-9]/.test(input.password)) {
-    throw new HttpError(400, 'WEAK_PASSWORD', 'Include at least one letter and one number in your password.');
+
+  if (!/^[0-9]{4,72}$/.test(input.password)) {
+    throw new HttpError(400, 'INVALID_PASSWORD', 'Use a password of numbers only, at least 4 digits.');
   }
   if (!input.consent) {
     throw new HttpError(400, 'CONSENT_REQUIRED', 'You must accept the privacy terms to create an account.');
@@ -102,7 +100,7 @@ export async function registerGuest(input: RegisterInput): Promise<AuthResult> {
     const user = toPublicUser(result.rows[0]);
     return { token: signToken(user), user: user };
   } catch (error) {
-    // 23505 is Postgres "unique violation": the email is already registered
+
     if (typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505') {
       throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists. Try signing in.');
     }
@@ -110,7 +108,8 @@ export async function registerGuest(input: RegisterInput): Promise<AuthResult> {
   }
 }
 
-export async function loginUser(email: string, password: string): Promise<AuthResult> {
+// role is the kind of account this sign-in is for: guests use the site, admins use the admin sign-in
+export async function loginUser(email: string, password: string, role: Role): Promise<AuthResult> {
   const result = await pool.query<UserRow>(
     `SELECT id, email, name, phone, avatar_url, role, password_hash
      FROM users WHERE email = $1`,
@@ -125,8 +124,30 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     throw new HttpError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
   }
 
+
+  if (row.role !== role) {
+    throw new HttpError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
+  }
+
   const user = toPublicUser(row);
   return { token: signToken(user), user: user };
+}
+
+
+export async function createAdmin(name: string, email: string, password: string): Promise<void> {
+  if (name.length < 1 || name.length > 80) {
+    throw new HttpError(400, 'INVALID_NAME', 'Enter a name (up to 80 characters).');
+  }
+  if (password.length < 8) {
+    throw new HttpError(400, 'WEAK_PASSWORD', 'Use a password of at least 8 characters.');
+  }
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  await pool.query(
+    `INSERT INTO users (email, name, password_hash, role, consent_at)
+     VALUES ($1, $2, $3, 'admin', now())`,
+    [email, name, passwordHash],
+  );
 }
 
 export async function getUserById(userId: number): Promise<PublicUser> {
@@ -141,7 +162,7 @@ export async function getUserById(userId: number): Promise<PublicUser> {
   return toPublicUser(result.rows[0]);
 }
 
-// Lets a signed-in guest change their name and phone number
+
 export async function updateProfile(userId: number, name: string, phone: string | null): Promise<PublicUser> {
   if (name.length < 1 || name.length > 80) {
     throw new HttpError(400, 'INVALID_NAME', 'Enter your name (up to 80 characters).');

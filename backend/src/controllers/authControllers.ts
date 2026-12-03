@@ -21,7 +21,15 @@ export async function register(req: Request, res: Response): Promise<void> {
 export async function login(req: Request, res: Response): Promise<void> {
   const password = typeof req.body.password === 'string' ? req.body.password : '';
 
-  const result = await loginUser(normaliseEmail(req.body.email), password);
+  const result = await loginUser(normaliseEmail(req.body.email), password, 'guest');
+  res.json(result);
+}
+
+// The admin dashboard has its own sign-in, which only accepts admin accounts
+export async function adminLogin(req: Request, res: Response): Promise<void> {
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+
+  const result = await loginUser(normaliseEmail(req.body.email), password, 'admin');
   res.json(result);
 }
 

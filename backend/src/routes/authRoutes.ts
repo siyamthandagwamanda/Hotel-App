@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { requireAuth } from '../middleware/auth';
-import { editProfile, login, register } from '../controllers/authControllers';
+import { requireAuth, requireRole } from '../middleware/auth';
+import { adminLogin, editProfile, login, register } from '../controllers/authControllers';
 
 const router = Router();
 
-// Allow 10 sign-in or sign-up attempts per 15 minutes from one address
+
 const limitAttempts = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -14,6 +14,7 @@ const limitAttempts = rateLimit({
 
 router.post('/register', limitAttempts, register);
 router.post('/login', limitAttempts, login);
-router.patch('/profile', requireAuth, editProfile);
+router.post('/admin/login', limitAttempts, adminLogin);
+router.patch('/profile', requireAuth, requireRole('guest'), editProfile);
 
 export default router;
