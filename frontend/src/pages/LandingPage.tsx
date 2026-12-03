@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, SyntheticEvent } from 'react';
 import Logo from '../components/shared/Logo';
+import Footer from '../components/shared/Footer';
 import { useAppDispatch, useAppSelector } from '../hooks/storeHooks';
 import { setCity, setDates, setGuests } from '../slices/searchSlice';
 import '../styles/LandingPage.css';
@@ -10,19 +11,13 @@ interface LandingPageProps {
 }
 
 const heroImage =
-  'https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=1200&q=80';
+  'https://images.unsplash.com/photo-1567625911658-140777a65f4c?q=80&w=1173&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
 const accentImage =
   'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=600&q=80';
 
 const quickCities = ['Durban', 'Cape Town', 'Johannesburg', 'Stellenbosch'];
 
 const trustPoints = ['All-in prices', '15-minute room hold', 'Flexible cancellation'];
-
-const footerColumns = [
-  { title: 'Explore', items: ['Beach stays', 'City stays', 'Safari lodges', 'Under R1000'] },
-  { title: 'Customer', items: ['My trips', 'Favourites', 'Help centre', 'Cancellation policy'] },
-  { title: 'Company', items: ['About StayHop', 'Contact', 'Privacy', 'Terms'] },
-];
 
 function hideBrokenImage(event: SyntheticEvent<HTMLImageElement>) {
   event.currentTarget.style.display = 'none';
@@ -223,24 +218,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
         </div>
       </section>
 
-      <footer className="landing-footer">
-        <div className="landing-footer-inner">
-          <div className="landing-footer-brand">
-            <Logo colour="light" />
-            <p>Independent stays across South Africa.</p>
-          </div>
-          {footerColumns.map((column) => (
-            <div key={column.title} className="landing-footer-col">
-              <h3 className="landing-footer-title">{column.title}</h3>
-              <ul>
-                {column.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
