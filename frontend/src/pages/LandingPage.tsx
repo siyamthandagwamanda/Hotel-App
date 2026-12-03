@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FormEvent, SyntheticEvent } from 'react';
+import type { FormEvent } from 'react';
 import Logo from '../components/shared/Logo';
 import Footer from '../components/shared/Footer';
 import { useAppDispatch, useAppSelector } from '../hooks/storeHooks';
@@ -10,18 +10,9 @@ interface LandingPageProps {
   onEnter: () => void;
 }
 
-const heroImage =
-  'https://images.unsplash.com/photo-1567625911658-140777a65f4c?q=80&w=1173&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D';
-const accentImage =
-  'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=600&q=80';
-
 const quickCities = ['Durban', 'Cape Town', 'Johannesburg', 'Stellenbosch'];
 
 const trustPoints = ['All-in prices', '15-minute room hold', 'Flexible cancellation'];
-
-function hideBrokenImage(event: SyntheticEvent<HTMLImageElement>) {
-  event.currentTarget.style.display = 'none';
-}
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -66,7 +57,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
   return (
     <div className="landing-page">
       <header className="landing-header">
-        <Logo colour="dark" />
+        <Logo colour="light" />
         <nav className="landing-nav" aria-label="Main">
           <button type="button" className="landing-nav-link" onClick={onEnter}>
             Stays
@@ -103,24 +94,6 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           <button type="button" className="landing-explore" onClick={onEnter}>
             Explore the deck &rsaquo;
           </button>
-        </div>
-
-        <div className="landing-art" aria-hidden="true">
-          <div className="landing-arch">
-            <img className="landing-arch-img" src={heroImage} alt="" onError={hideBrokenImage} />
-            <span className="landing-arch-caption">Cape Town</span>
-          </div>
-          <div className="landing-polaroid">
-            <img className="landing-polaroid-img" src={accentImage} alt="" onError={hideBrokenImage} />
-          </div>
-          <div className="landing-badge">
-            <strong>26</strong>
-            <span>
-              New stays
-              <br />
-              this week
-            </span>
-          </div>
         </div>
       </main>
 
