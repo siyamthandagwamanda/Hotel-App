@@ -130,9 +130,17 @@
   flex-direction: column;
 }
 
+/* The shelves on a page are spaced evenly: the same gap above every title */
+.deck-body .pager-page-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 /* One shelf: a title and a row of cards you swipe across */
 .deck-shelf-section {
   min-height: 0;
+  margin: 0;
 }
 
 .deck-shelf-head {
@@ -347,7 +355,7 @@
 
   .deck-card-media {
     aspect-ratio: auto;
-    height: clamp(96px, calc(100cqh / 3 - 128px), 230px);
+    height: clamp(96px, calc(100cqh / 3 - 144px), 230px);
   }
 }
 
