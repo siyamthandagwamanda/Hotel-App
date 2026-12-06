@@ -1,15 +1,13 @@
-#backend doc
+# The Scenic backend
 
-# StayHop backend
-
-REST API for the Scenic hotel booking app, built with Node.js, Express 5 and TypeScript, using PostgreSQL.
+REST API for the The Scenic hotel booking app, built with Node.js, Express 5 and TypeScript, using PostgreSQL.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        
-npm start          
+npm run dev        # development
+npm start          # as used on Render
 ```
 
 The server creates its tables and sample data on start.
@@ -66,21 +64,15 @@ Tables are created in `services/tableService.ts` when the server starts.
 
 - Prices are stored as whole **cents**.
 - `rooms_inventory` has one row per room type per night, so availability is exact.
-
 - Hotel ratings are out of 10, reviews are 1 to 5.
 
 ## Important behaviour
 
 - **Booking without double-booking:** booking runs in a transaction and locks the night rows with `FOR UPDATE`.
-
 - **Holds:** a new booking is `held` for 15 minutes, then released if unpaid.
-
-- **Booking statuses:** `held`, `paid_pending_approval`, `confirmed`, `rejected`,`cancelled`, `expired`, `completed`.
-
+- **Booking statuses:** `held`, `paid_pending_approval`, `confirmed`, `rejected`, `cancelled`, `expired`, `completed`.
 - **Paystack:** the server creates a payment with a unique reference, the guest pays on Paystack's page, and the server verifies the reference and amount before marking it paid.
-
 - **Pagination:** search uses keyset pagination.
-
 - **Near you:** distance is calculated with the haversine formula. The location is not stored.
 - **Loyalty:** 10% off after 5 paid trips.
 

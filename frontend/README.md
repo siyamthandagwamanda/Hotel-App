@@ -1,13 +1,13 @@
-# StayHop frontend
+# The Scenic frontend
 
-The StayHop web app, built with React 19, TypeScript, Vite and Redux Toolkit.
+The The Scenic web app, built with React 19, TypeScript, Vite and Redux Toolkit.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        
-npm run build      
+npm run dev        # http://localhost:5173
+npm run build      # type-check and build for production
 npm run lint
 ```
 
@@ -16,7 +16,7 @@ npm run lint
 Create `frontend/.env` (git-ignored):
 
 ```
-VITE_API_URL=http://localhost:3000/api
+VITE_API_URL=http://localhost:4000/api
 ```
 
 Use your backend's address. For the hosted site it is `https://nextstay-api.onrender.com/api`. Vite reads this value **at build time**, so rebuild after changing it.

@@ -1,8 +1,8 @@
 <div align="center">
 
-![StayHop](https://socialify.git.ci/siyamthandagwamanda/hotel-app/image?description=1&font=Inter&language=1&name=1&owner=1&pattern=Plus&theme=Dark)
+![The Scenic](https://socialify.git.ci/siyamthandagwamanda/hotel-app/image?description=1&font=Inter&language=1&name=1&owner=1&pattern=Plus&theme=Dark)
 
-# StayHop
+# The Scenic
 
 **A full-stack hotel booking app for independent stays across South Africa.**
 
@@ -14,22 +14,16 @@
 
 ## What it is
 
-StayHop lets guests search for independent stays, see honest all-in prices in rand, reserve a room, and pay online. Hotel staff use a separate admin dashboard to manage hotels, rooms, availability and reservations.
+The Scenic lets guests search for independent stays, see honest all-in prices in rand, reserve a room, and pay online. Hotel staff use a separate admin dashboard to manage hotels, rooms, availability and reservations.
 
 ## How it is different
 
 - **Home deck:** hotels sit on shelves you swipe sideways, so there is no endless vertical scroll.
-
 - **Honest pricing:** one final price per night in ZAR.
-
 - **15-minute hold:** a room is held while you pay, so two guests can never book the same room.
-
 - **Admin approval:** a paid booking waits for an admin to confirm it.
-
 - **Loyalty promo:** 10% off after 5 paid trips.
-
 - **Near you:** the closest hotels to the visitor's location. The location is used for one request and is never stored.
-
 - **Separate admin accounts:** admins have their own sign-in and cannot use the guest app.
 
 ## Features
