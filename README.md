@@ -19,11 +19,17 @@ StayHop lets guests search for independent stays, see honest all-in prices in ra
 ## How it is different
 
 - **Home deck:** hotels sit on shelves you swipe sideways, so there is no endless vertical scroll.
+
 - **Honest pricing:** one final price per night in ZAR.
+
 - **15-minute hold:** a room is held while you pay, so two guests can never book the same room.
+
 - **Admin approval:** a paid booking waits for an admin to confirm it.
+
 - **Loyalty promo:** 10% off after 5 paid trips.
+
 - **Near you:** the closest hotels to the visitor's location. The location is used for one request and is never stored.
+
 - **Separate admin accounts:** admins have their own sign-in and cannot use the guest app.
 
 ## Features
