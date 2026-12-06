@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Logo from '../components/shared/Logo';
 import Footer from '../components/shared/Footer';
+import AccountMenu from '../components/shared/AccountMenu';
 import { useAppDispatch, useAppSelector } from '../hooks/storeHooks';
 import { setCity, setDates, setGuests } from '../slices/searchSlice';
 import '../styles/LandingPage.css';
@@ -62,12 +63,7 @@ export function LandingPage({ onEnter }: LandingPageProps) {
           <button type="button" className="landing-nav-link" onClick={onEnter}>
             Stays
           </button>
-          <button type="button" className="landing-nav-link">
-            My trips
-          </button>
-          <button type="button" className="landing-avatar" aria-label="Account">
-            <span aria-hidden="true">&#9786;</span>
-          </button>
+          <AccountMenu />
         </nav>
       </header>
 

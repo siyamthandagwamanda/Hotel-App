@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { TouchEvent, UIEvent } from 'react';
 import type { DeckPageData } from './../../utils/homePageUtils.js';
 import { useAppDispatch, useAppSelector } from '../../hooks/storeHooks';
@@ -23,9 +23,27 @@ function pageOffset(pages: DeckPageData[], pageId: string): number {
   return count;
 }
 
-export function DeckPager({ pages, onOpenHotel }: DeckPagerProps) {
+// A hotel is shown once per page. A later shelf skips hotels an earlier shelf on the same page already showed.
+function removeRepeats(pages: DeckPageData[]): DeckPageData[] {
+  return pages.map((page) => {
+    const seen = new Set<number>();
+    const shelves = page.shelves
+      .map((shelf) => ({
+        ...shelf,
+        hotels: shelf.hotels.filter((hotel) => {
+          if (seen.has(hotel.id)) return false;
+          seen.add(hotel.id);
+          return true;
+        }),
+      }))
+      .filter((shelf) => shelf.hotels.length > 0);
+    return { ...page, shelves: shelves };
+  });
+}
+
+export function DeckPager({ pages: allPages, onOpenHotel }: DeckPagerProps) {
   const dispatch = useAppDispatch();
-  
+  const pages = useMemo(() => removeRepeats(allPages), [allPages]);
 
   const { currentPage } = useAppSelector((state) => state.journey);
   const { savedIds, toggle: toggleSaved } = useFavourites();

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Logo from '../components/shared/Logo';
 import ChipBar from '../components/shared/ChipBar';
 import DeckPager from '../components/shared/HomePaper';
@@ -63,7 +63,7 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
     }
   }, [dispatch, search, searchActive, shelfCity]);
 
-  // The filter sheet lists facilities, so load them once
+ 
   useEffect(() => {
     dispatch(fetchAllAmenities());
   }, [dispatch]);
@@ -124,8 +124,8 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
           <button type="button" className="deck-home" onClick={onBackToLanding}>
             <Logo colour="dark" />
           </button>
-          <button type="button" className="deck-back" onClick={onBackToLanding}>
-            &lsaquo; Landing page
+          <button type="button" className="deck-back" onClick={onBackToLanding} aria-label="Back to the landing page">
+            <span aria-hidden="true">&larr;</span>
           </button>
         </div>
 
@@ -134,13 +134,16 @@ export function HomeDeckPage({ onBackToLanding }: HomeDeckPageProps) {
           <span className="deck-pill-go">Search</span>
         </button>
 
-        <nav className="deck-nav" aria-label="Account">
+        <nav className="deck-nav" aria-label="Main">
+          <Link to="/home" className="deck-nav-link" aria-current="page">
+            Home
+          </Link>
           <AccountMenu />
         </nav>
       </header>
 
       <div className="deck-intro">
-        <p className="deck-eyebrow">The StayHop deck</p>
+        <p className="deck-eyebrow">The Scenic deck</p>
         <h1 className="deck-heading">Find somewhere worth staying.</h1>
       </div>
 

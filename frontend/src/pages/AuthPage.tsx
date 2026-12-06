@@ -21,7 +21,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   const routeState = location.state as { from?: string } | null;
   const isAdmin = mode === 'admin';
-  const fallback = isAdmin ? '/admin' : '/';
+  const fallback = isAdmin ? '/admin' : '/home';
   const from = routeState !== null && routeState.from !== undefined ? routeState.from : fallback;
 
   const [name, setName] = useState('');
