@@ -1,5 +1,3 @@
-<img src="https://socialify.git.ci/siyamthandagwamanda/Hotel-App/image?language=1&owner=1&name=1&stargazers=1&theme=Light" alt="Hotel-App" width="640" height="320" />
-
 <div align="center">
 
 ![StayHop](https://socialify.git.ci/siyamthandagwamanda/hotel-app/image?description=1&font=Inter&language=1&name=1&owner=1&pattern=Plus&theme=Dark)
